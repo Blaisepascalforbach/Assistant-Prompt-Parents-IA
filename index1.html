@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistant Parents & IA (Autonome)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --text: #1e293b;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --selected-bg: #dbeafe;
+            --selected-border: #3b82f6;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text); }
+        .step-card { background-color: var(--card); border-radius: 1rem; padding: 1.5rem; box-shadow: var(--shadow); border: 1px solid #e2e8f0; transition: all 0.2s; }
+        .step-icon { width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; background-color: #eff6ff; color: var(--primary); font-weight: bold; font-size: 1.25rem; }
+        .scenario-button { transition: all 0.2s; border: 2px solid transparent; }
+        .scenario-button:hover { border-color: #3b82f6; background-color: #f0f9ff; }
+        .scenario-button.selected { background-color: #dbeafe; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Assistant Parents & IA</h1>
+            <p class="text-lg text-gray-800 font-bold">Solliciter l’IA efficacement à partir d’un prompt structuré</p>
+            <p class="text-sm text-gray-500 font-medium">(en 4 étapes simples)</p>
+        </header>
+
+        <!-- Grille de l'application -->
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            
+            <!-- Étape 1 : CONTEXTE -->
+            <div class="step-card">
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <span class="step-icon">1</span> Contexte (Qui je suis ?)
+                </h3>
+                <select id="promptContext" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                    <option value="" disabled selected>Choisir un atelier...</option>
+                    <option value="school">🟦 Atelier 1 : L'école (Parent d'élève)</option>
+                    <option value="housing">🟩 Atelier 2 : Le logement (Locataire)</option>
+                    <option value="public">🟥 Atelier 3 : Services publics (Usager)</option>
+                    <option value="job">🟧 Atelier 4 : L'emploi (Chercheur d'emploi)</option>
+                </select>
+            </div>
+
+            <!-- Étape 2 : INTENTION -->
+            <div class="step-card">
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <span class="step-icon">2</span> Intention & Support
+                </h3>
+                <div id="scenarioSelectionContainer" class="flex flex-col gap-3">
+                    <p class="text-gray-500 italic text-sm">Veuillez d'abord choisir le contexte (Étape 1).</p>
+                </div>
+                <!-- Feedback visuel -->
+                <div id="selectedIntentionDisplay" class="hidden mt-3 p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800">
+                    <strong>🎯 Intention choisie :</strong> <span id="intentionValue"></span>
+                </div>
+            </div>
+            
+            <!-- Étape 3 : OBJECTIF -->
+            <div class="step-card">
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <span class="step-icon">3</span> Objectif (Pourquoi ?)
+                </h3>
+                <p class="text-sm text-gray-500 mb-2">Précisez votre besoin :</p>
+                <select id="promptObjective" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white" disabled>
+                    <option value="" disabled selected>Choisir un objectif...</option>
+                </select>
+            </div>
+
+            <!-- Étape 4 : CONTENU -->
+            <div class="step-card">
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <span class="step-icon">4</span> Contenu (Format)
+                </h3>
+                <p class="text-sm text-gray-500 mb-2">Comment l'IA doit répondre ?</p>
+                <select id="promptContent" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                    <option value="" disabled selected>Choisir le niveau de langue...</option>
+                    <!-- Options simplifiées et claires -->
+                    <option value="Explique avec des mots simples (A2).">Niveau A2 (Débutant) - Mots simples</option>
+                    <option value="Explique avec un vocabulaire courant (B1).">Niveau B1 (Intermédiaire) - Vocabulaire courant</option>
+                    <option value="Réponds dans un français standard et détaillé.">Niveau Standard - Détaillé</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Étape 5 : SYNTHÈSE -->
+        <div class="step-card mb-8 bg-slate-50 border-slate-200">
+            <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                ✨ 5. Synthèse de la demande
+            </h2>
+
+            <!-- Affichage du Support Documentaire -->
+            <div id="exampleTextContainer" class="hidden mb-4 p-4 bg-white border-l-4 border-blue-500 rounded shadow-sm">
+                <p class="text-xs font-bold text-gray-400 uppercase mb-1">📄 Document à analyser :</p>
+                <p id="exampleTextDisplay" class="text-gray-800 italic font-serif"></p>
+            </div>
+
+            <!-- Affichage du Prompt Final -->
+            <p class="text-xs font-bold text-gray-400 uppercase mb-2">Message envoyé à l'IA :</p>
+            <div id="finalPromptDisplay" class="p-4 bg-white border border-gray-300 rounded-lg text-gray-700 font-mono text-sm mb-6 leading-relaxed">
+                En attente des étapes 1 à 4...
+            </div>
+            
+            <div class="flex flex-col sm:flex-row gap-4">
+                <button id="sendPromptBtn" class="w-full sm:w-2/3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow transition transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Lancer l'Analyse (Simulation)
+                </button>
+                <button id="resetBtn" class="w-full sm:w-1/3 bg-white text-gray-700 border border-gray-300 font-bold py-3 px-6 rounded-lg hover:bg-gray-50 transition">
+                    Tout effacer
+                </button>
+            </div>
+        </div>
+
+        <!-- Zone de Réponse IA -->
+        <div id="aiResponseCard" class="step-card hidden border-green-200 bg-green-50">
+            <div class="flex items-center gap-2 mb-4 border-b border-green-200 pb-3">
+                <span class="text-2xl">🤖</span> 
+                <h2 class="text-xl font-bold text-green-900">Réponse de l'Assistant</h2>
+            </div>
+            
+            <div id="aiResponseContent" class="space-y-4 text-gray-800">
+                <!-- Injection de la réponse -->
+            </div>
+            
+            <div class="mt-6 pt-4 border-t border-green-200 flex justify-end">
+                <button id="copyResponseBtn" class="text-sm text-green-700 font-bold hover:text-green-900 flex items-center gap-1">
+                    📋 Copier la réponse
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DONNÉES PÉDAGOGIQUES DU FASCICULE ---
+        // Les intitulés sont strictement identiques au document Word fourni.
+        
+        const ATELIER_DATA = {
+            "school": {
+                label: "Je suis parent d’élève.",
+                scenarios: {
+                    "Je veux comprendre les remarques": {
+                        doc_text: "Élève sérieux et régulier. Participation orale insuffisante. Merci d’encourager votre enfant à s’exprimer davantage.",
+                        objectives: [
+                            "Je veux savoir ce que je dois retenir.", // Objectif du fascicule
+                            "Je veux savoir comment aider mon enfant.",
+                            "Je veux comprendre le problème."
+                        ],
+                        responses: {
+                            A2: "✅ **Ce qu'il faut retenir :**\n- Votre enfant est sérieux et travaille bien.\n- **Problème :** Il ne parle pas assez en classe.\n- **Solution :** Dites-lui de lever la main pour participer.",
+                            B1: "Le bulletin indique que votre enfant est un élève sérieux. Cependant, les professeurs notent qu'il ne participe pas assez à l'oral. Il est important de l'encourager à s'exprimer davantage en classe."
+                        }
+                    },
+                    "Je veux comprendre ce message": {
+                        doc_text: "Bonjour, votre enfant n’a pas rendu son devoir d’histoire. Merci de me le transmettre avant vendredi.",
+                        objectives: [
+                            "Je veux savoir quoi faire.", // Objectif du fascicule
+                            "Je veux vérifier si c'est grave.",
+                            "Je veux répondre au professeur."
+                        ],
+                        responses: {
+                            A2: "🚨 **Important :**\n- Votre enfant n'a pas rendu son devoir d'histoire.\n- **Action :** Il doit le donner au professeur **avant vendredi**.",
+                            B1: "L'enseignant vous signale que le devoir d'histoire est manquant. Assurez-vous que votre enfant le rende impérativement avant ce vendredi."
+                        }
+                    },
+                    "Je veux demander un rendez-vous": {
+                        doc_text: "Madame, Monsieur, nous souhaiterions vous rencontrer afin de faire un point sur la situation scolaire de votre enfant. Merci de nous indiquer vos disponibilités en fin de journée.",
+                        objectives: [
+                            "C’est pour parler du travail de mon enfant.", // Objectif du fascicule
+                            "C'est pour régler un problème.",
+                            "C'est pour rencontrer le professeur principal."
+                        ],
+                        responses: {
+                            A2: "Bonjour,\n\nJe suis disponible pour le rendez-vous :\n- Lundi après 17h\n- Jeudi après 16h30\n\nMerci.",
+                            B1: "Objet : Disponibilités pour rendez-vous\n\nMadame, Monsieur,\n\nJe vous remercie pour votre message. Je suis disponible pour vous rencontrer et faire le point sur la scolarité de mon enfant.\n\nMes disponibilités sont les suivantes : les lundis et jeudis à partir de 17h.\n\nCordialement,"
+                        }
+                    },
+                    "Je veux demander un document scolaire": {
+                        doc_text: "(Contexte : Vous avez besoin d'un certificat pour la CAF ou les transports)",
+                        objectives: [
+                            "Je veux savoir comment l’obtenir.", // Objectif du fascicule
+                            "Je veux demander une attestation de scolarité.",
+                            "Je veux savoir si je dois aller à l'école."
+                        ],
+                        responses: {
+                            A2: "Bonjour,\n\nJe voudrais une attestation de scolarité pour mon enfant (Nom, Prénom) pour cette année.\n\nPouvez-vous me l'envoyer par email ?\nMerci.",
+                            B1: "Objet : Demande d'attestation de scolarité\n\nMadame, Monsieur,\n\nJe souhaiterais recevoir un certificat de scolarité pour mon enfant [Nom Prénom] pour l'année en cours, pour mes démarches administratives.\n\nCordialement,"
+                        }
+                    }
+                }
+            },
+            "housing": {
+                label: "Je suis locataire.",
+                scenarios: {
+                    "Je veux comprendre ce courrier": {
+                        doc_text: "Madame, Monsieur, une intervention est prévue dans votre logement le 12 février entre 8h et 12h. Merci de faciliter l’accès au technicien.",
+                        objectives: [
+                            "Je veux savoir quoi faire.", // Objectif du fascicule
+                            "Je veux savoir si je dois être présent.",
+                            "Je veux changer la date."
+                        ],
+                        responses: {
+                            A2: "🛠️ **Intervention technique :**\n- **Date :** 12 février.\n- **Heure :** Entre 8h et 12h.\n- **Action :** Vous devez être à la maison pour ouvrir la porte au technicien.",
+                            B1: "Le bailleur vous informe qu'une intervention technique aura lieu chez vous le 12 février matin. La présence d'une personne est obligatoire pour laisser entrer le technicien."
+                        }
+                    },
+                    "Je veux signaler un problème": {
+                        doc_text: "(Contexte : Vous avez une fuite d'eau ou une panne)",
+                        objectives: [
+                            "Je veux expliquer la situation.", // Objectif du fascicule
+                            "Je veux demander une réparation urgente.",
+                            "Je veux informer le propriétaire."
+                        ],
+                        responses: {
+                            A2: "Bonjour,\n\nJ'ai un problème dans mon logement. Il y a une fuite d'eau au plafond de la salle de bain.\nPouvez-vous envoyer quelqu'un ?\nMerci.",
+                            B1: "Objet : Signalement fuite d'eau\n\nMadame, Monsieur,\n\nJe vous informe qu'une infiltration d'eau est apparue au plafond de ma salle de bain. Je vous remercie de bien vouloir faire intervenir un technicien rapidement pour constater les dégâts.\n\nCordialement,"
+                        }
+                    },
+                    "Je veux poser une question": {
+                        doc_text: "Madame, Monsieur, pour mettre à jour votre dossier, merci de confirmer le montant exact de votre loyer.",
+                        objectives: [
+                            "Je veux comprendre une information.", // Objectif du fascicule
+                            "Je veux confirmer le montant.",
+                            "Je veux savoir pourquoi on me demande ça."
+                        ],
+                        responses: {
+                            A2: "Bonjour,\n\nJe confirme que je paye [Montant] euros de loyer par mois.\n\nCordialement,",
+                            B1: "Objet : Confirmation loyer\n\nBonjour,\n\nSuite à votre demande, je vous confirme que le montant mensuel de mon loyer est actuellement de [Montant] euros.\n\nCordialement,"
+                        }
+                    }
+                }
+            },
+            "public": {
+                label: "Je suis un usager.",
+                scenarios: {
+                    "Je veux comprendre cette lettre": {
+                        doc_text: "Madame, Monsieur, il manque un justificatif de domicile pour finaliser votre dossier. Merci de nous transmettre un document de moins de trois mois.",
+                        objectives: [
+                            "Je veux savoir ce que je dois faire.", // Objectif du fascicule
+                            "Je veux savoir quel papier manque.",
+                            "Je veux savoir où l'envoyer."
+                        ],
+                        responses: {
+                            A2: "❌ **Dossier incomplet :**\n- Il manque un papier : **Justificatif de domicile** (Facture EDF, Loyer...).\n- **Attention :** Le document doit dater de moins de 3 mois.\n- Envoyez-le vite.",
+                            B1: "L'administration vous indique que votre dossier est bloqué. Vous devez fournir une preuve d'adresse récente (moins de 3 mois), comme une facture d'électricité ou une quittance de loyer."
+                        }
+                    },
+                    "Je veux comprendre la demande": {
+                        doc_text: "Madame, Monsieur, votre dossier ne peut être validé sans la copie de votre carte d’identité. Merci de nous la transmettre.",
+                        objectives: [
+                            "Je veux savoir quel document envoyer.", // Objectif du fascicule
+                            "Je veux savoir si une photo suffit.",
+                            "Je veux compléter mon dossier."
+                        ],
+                        responses: {
+                            A2: "Il faut envoyer une copie de votre **Carte d'identité**.\nVous pouvez faire une photocopie ou une photo bien claire.",
+                            B1: "Pour valider votre dossier, l'administration a besoin d'une copie de votre pièce d'identité. Transmettez-leur ce document rapidement."
+                        }
+                    },
+                    "Je veux répondre correctement": {
+                        doc_text: "Madame, Monsieur, merci de transmettre votre attestation CAF récente pour mettre à jour votre dossier.",
+                        objectives: [
+                            "Je veux envoyer les bonnes informations.", // Objectif du fascicule
+                            "Je veux envoyer mon attestation.",
+                            "Je veux demander si c'est reçu."
+                        ],
+                        responses: {
+                            A2: "Bonjour,\n\nVoici mon attestation CAF pour mon dossier.\n\nCordialement,",
+                            B1: "Objet : Envoi attestation CAF\n\nBonjour,\n\nVeuillez trouver ci-joint mon attestation CAF récente demandée pour la mise à jour de mon dossier.\n\nCordialement,"
+                        }
+                    }
+                }
+            },
+            "job": {
+                label: "Je cherche un travail.",
+                scenarios: {
+                    "Je veux comprendre ce message": {
+                        doc_text: "Bonjour, nous accusons réception de votre candidature. Merci de transmettre une lettre de motivation.",
+                        objectives: [
+                            "Je veux savoir quoi faire.", // Objectif du fascicule
+                            "Je veux savoir ce qu'il manque.",
+                            "Je veux savoir si j'ai le poste."
+                        ],
+                        responses: {
+                            A2: "Ils ont reçu votre CV.\n**Action :** Il manque la **lettre de motivation**. Vous devez l'écrire et l'envoyer pour compléter votre demande.",
+                            B1: "L'entreprise a bien reçu votre candidature mais votre dossier est incomplet. Ils attendent que vous envoyiez votre lettre de motivation pour examiner votre profil."
+                        }
+                    },
+                    "Je veux comprendre cette convocation": {
+                        doc_text: "Madame, Monsieur, merci de vous présenter à un entretien le jeudi 7 mars à 10h au 45 rue Centrale.",
+                        objectives: [
+                            "Je veux savoir comment me préparer.", // Objectif du fascicule
+                            "Je veux vérifier la date et l'heure.",
+                            "Je veux confirmer ma présence."
+                        ],
+                        responses: {
+                            A2: "📅 **Entretien d'embauche :**\n- **Date :** Jeudi 7 mars.\n- **Heure :** 10h00.\n- **Adresse :** 45 rue Centrale.\n- Soyez à l'heure !",
+                            B1: "Félicitations, vous avez un entretien ! Notez bien le rendez-vous : Jeudi 7 mars à 10h, au 45 rue Centrale. Préparez-vous à parler de votre parcours."
+                        }
+                    },
+                    "Je veux écrire une lettre simple": {
+                        doc_text: "Bonjour, afin de compléter votre dossier, merci de nous indiquer vos disponibilités pour un entretien.",
+                        objectives: [
+                            "Je veux montrer que je suis motivé.", // Objectif du fascicule
+                            "Je veux donner mes disponibilités.",
+                            "Je veux répondre à l'offre."
+                        ],
+                        responses: {
+                            A2: "Bonjour,\n\nJe suis très motivé pour ce travail.\nJe suis disponible pour un entretien :\n- Le lundi matin\n- Le vendredi toute la journée\n\nMerci,",
+                            B1: "Objet : Disponibilités entretien\n\nMadame, Monsieur,\n\nJe vous remercie de l'intérêt porté à ma candidature. Je suis très motivé par ce poste.\n\nJe suis disponible pour un entretien selon vos convenances, notamment les lundis et vendredis.\n\nCordialement,"
+                        }
+                    }
+                }
+            }
+        };
+
+        // --- GESTION DE L'APPLICATION ---
+
+        let state = {
+            workshop: "",
+            scenarioKey: "",
+            docText: "",
+            objective: "",
+            level: ""
+        };
+
+        // Variables pour les éléments DOM
+        let els = {};
+
+        // Initialisation une fois le DOM chargé (Correction de l'erreur)
+        document.addEventListener('DOMContentLoaded', () => {
+            // Mapping des éléments
+            els = {
+                ctx: document.getElementById('promptContext'),
+                containerScenarios: document.getElementById('scenarioSelectionContainer'),
+                displayIntention: document.getElementById('selectedIntentionDisplay'),
+                valIntention: document.getElementById('intentionValue'),
+                obj: document.getElementById('promptObjective'),
+                content: document.getElementById('promptContent'),
+                displayDoc: document.getElementById('exampleTextContainer'),
+                textDoc: document.getElementById('exampleTextDisplay'),
+                displayPrompt: document.getElementById('finalPromptDisplay'),
+                btnSend: document.getElementById('sendPromptBtn'),
+                btnReset: document.getElementById('resetBtn'),
+                cardResponse: document.getElementById('aiResponseCard'),
+                contentResponse: document.getElementById('aiResponseContent'),
+                btnCopy: document.getElementById('copyResponseBtn')
+            };
+
+            // Écouteurs
+            els.ctx.addEventListener('change', onContextChange);
+            els.obj.addEventListener('change', onObjectiveChange);
+            els.content.addEventListener('change', onContentChange);
+            els.btnSend.addEventListener('click', generateResponse);
+            els.btnReset.addEventListener('click', resetApp);
+            els.btnCopy.addEventListener('click', copyResponse);
+
+            // État initial
+            resetApp();
+        });
+
+        function onContextChange(e) {
+            state.workshop = e.target.value;
+            const data = ATELIER_DATA[state.workshop];
+            
+            // Reset UI
+            state.scenarioKey = "";
+            state.objective = "";
+            state.level = "";
+            state.docText = "";
+            
+            els.containerScenarios.innerHTML = '';
+            els.displayIntention.classList.add('hidden');
+            els.obj.innerHTML = '<option value="" disabled selected>Choisir un objectif...</option>';
+            els.obj.disabled = true;
+            els.content.value = "";
+            els.displayDoc.classList.add('hidden');
+            els.cardResponse.classList.add('hidden');
+            updateSummary();
+
+            // Création des boutons Scénarios (Intention)
+            if (data) {
+                Object.keys(data.scenarios).forEach(key => {
+                    const sc = data.scenarios[key];
+                    const btn = document.createElement('button');
+                    btn.className = "scenario-button w-full p-4 rounded-lg text-left bg-white border border-gray-200 mb-2 hover:shadow-md transition";
+                    // Affichage complet du texte du document comme demandé
+                    btn.innerHTML = `
+                        <span class="block font-bold text-blue-900 mb-2">${key}</span>
+                        <div class="text-sm text-gray-600 bg-gray-50 p-2 rounded italic border-l-2 border-gray-300">
+                            📄 "${sc.doc_text}"
+                        </div>
+                    `;
+                    btn.onclick = () => selectScenario(key, sc, btn);
+                    els.containerScenarios.appendChild(btn);
+                });
+            }
+        }
+
+        function selectScenario(key, data, btnElement) {
+            state.scenarioKey = key;
+            state.docText = data.doc_text;
+            
+            // Gestion visuelle de la sélection
+            document.querySelectorAll('.scenario-button').forEach(b => b.classList.remove('selected'));
+            btnElement.classList.add('selected');
+            
+            // Mise à jour UI
+            els.valIntention.textContent = key;
+            els.displayIntention.classList.remove('hidden');
+            els.textDoc.textContent = `"${state.doc_text}"`;
+            els.displayDoc.classList.remove('hidden');
+
+            // Remplissage des objectifs (Choix multiple)
+            els.obj.innerHTML = '<option value="" disabled selected>Choisir un objectif...</option>';
+            data.objectives.forEach(objText => {
+                const opt = document.createElement('option');
+                opt.value = objText;
+                opt.textContent = objText;
+                els.obj.appendChild(opt);
+            });
+            els.obj.disabled = false;
+            
+            // Reset étapes suivantes
+            state.objective = "";
+            state.level = "";
+            els.content.value = "";
+            updateSummary();
+        }
+
+        function onObjectiveChange(e) {
+            state.objective = e.target.value;
+            updateSummary();
+        }
+
+        function onContentChange(e) {
+            // Extraction du niveau (A2, B1, Standard) depuis la valeur
+            const val = e.target.value;
+            state.level = val.includes("A2") ? "A2" : "B1"; // Standard par défaut mappé sur B1 pour simplifier
+            updateSummary();
+        }
+
+        function updateSummary() {
+            if (state.workshop && state.scenarioKey && state.objective && state.level) {
+                const promptText = `CONTEXTE : ${ATELIER_DATA[state.workshop].label}\nINTENTION : ${state.scenarioKey}\nOBJECTIF : ${state.objective}\nFORMAT : ${state.level}`;
+                els.displayPrompt.textContent = promptText;
+                els.btnSend.disabled = false;
+            } else {
+                els.displayPrompt.textContent = "Veuillez compléter toutes les étapes (1 à 4)...";
+                els.btnSend.disabled = true;
+            }
+        }
+
+        // --- GÉNÉRATION HORS-LIGNE ---
+        function generateResponse() {
+            els.btnSend.textContent = "Analyse en cours...";
+            
+            setTimeout(() => {
+                const scenario = ATELIER_DATA[state.workshop].scenarios[state.scenarioKey];
+                const responseText = scenario.responses[state.level] || "Désolé, pas de réponse type pour ce niveau.";
+
+                // Affichage propre
+                els.contentResponse.innerHTML = `<p class="whitespace-pre-wrap text-lg leading-relaxed bg-white p-4 rounded border border-green-100 shadow-sm">${responseText}</p>`;
+                
+                els.cardResponse.classList.remove('hidden');
+                els.cardResponse.classList.add('fade-in');
+                els.cardResponse.scrollIntoView({ behavior: 'smooth' });
+                
+                els.btnSend.textContent = "Lancer l'Analyse (Simulation)";
+            }, 800); // Délai pour effet "réflexion"
+        }
+
+        function copyResponse() {
+            const text = els.contentResponse.innerText;
+            navigator.clipboard.writeText(text);
+            const originalText = els.btnCopy.innerText;
+            els.btnCopy.innerText = "✅ Copié !";
+            setTimeout(() => els.btnCopy.innerText = originalText, 2000);
+        }
+
+        function resetApp() {
+            state = { workshop: "", scenarioKey: "", docText: "", objective: "", level: "" };
+            
+            if(els.ctx) els.ctx.value = "";
+            if(els.containerScenarios) els.containerScenarios.innerHTML = '<p class="text-gray-500 italic text-sm">Veuillez d\'abord choisir le contexte (Étape 1).</p>';
+            if(els.displayIntention) els.displayIntention.classList.add('hidden');
+            if(els.obj) {
+                els.obj.innerHTML = '<option value="" disabled selected>Choisir un objectif...</option>';
+                els.obj.disabled = true;
+            }
+            if(els.content) els.content.value = "";
+            if(els.displayDoc) els.displayDoc.classList.add('hidden');
+            if(els.displayPrompt) els.displayPrompt.textContent = "En attente des étapes 1 à 4...";
+            if(els.btnSend) els.btnSend.disabled = true;
+            if(els.cardResponse) els.cardResponse.classList.add('hidden');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
